@@ -1,0 +1,660 @@
+{% extends "layout.html" %}
+
+{% block title %}Settings - cognitive _management{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+    <div class="header-section" style="margin-bottom: 2rem;">
+        <h1 style="font-size: 1.75rem; color: var(--text-main); font-weight: 600;">System Settings</h1>
+        <p style="color: var(--text-muted);">Manage your account preferences and system configurations.</p>
+    </div>
+
+    <div class="settings-grid" style="display: grid; grid-template-columns: 280px 1fr; gap: 2rem; align-items: start;">
+        <!-- Settings Sidebar -->
+        <div class="card" style="padding: 1rem; position: sticky; top: 100px;">
+            <div class="settings-nav">
+                <a href="#profile" class="settings-nav-item active">
+                    <i class="fas fa-user-circle"></i>
+                    <span>Profile Information</span>
+                </a>
+                <a href="#security" class="settings-nav-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Security & Password</span>
+                </a>
+                <a href="#notifications" class="settings-nav-item">
+                    <i class="fas fa-bell"></i>
+                    <span>Notifications</span>
+                </a>
+                <a href="#appearance" class="settings-nav-item">
+                    <i class="fas fa-palette"></i>
+                    <span>Appearance</span>
+                </a>
+                <div style="height: 1px; background: var(--border-color); margin: 1rem 0;"></div>
+                <a href="#system" class="settings-nav-item">
+                    <i class="fas fa-server"></i>
+                    <span>System Config</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Settings Content -->
+        <div class="settings-container">
+            <!-- Profile Section -->
+            <div id="profile" class="card" style="margin-bottom: 2rem; animation: fadeIn 0.4s ease;">
+                <div
+                    style="padding: 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="font-weight: 600; color: var(--text-main);">Profile Details</h3>
+                    <button id="saveProfileBtn" class="btn btn-primary"
+                        style="padding: 0.5rem 1rem; font-size: 0.85rem;">Save Changes</button>
+                </div>
+                <div style="padding: 2rem;">
+                    <div style="display: flex; align-items: center; gap: 2rem; margin-bottom: 2.5rem;">
+                        <div style="position: relative;">
+                            <img id="userAvatar"
+                                src="{{ user.avatar_url or 'https://i.pravatar.cc/150?u=' ~ user.username }}"
+                                alt="Profile"
+                                style="width: 100px; height: 100px; border-radius: 50%; border: 4px solid #fff; box-shadow: var(--shadow); object-fit: cover;">
+                            <input type="file" id="avatarInput" accept="image/*" style="display: none;">
+                            <div id="triggerUpload"
+                                style="position: absolute; bottom: 0; right: 0; background: var(--primary-color); color: #fff; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 2px solid #fff;">
+                                <i class="fas fa-camera" style="font-size: 0.8rem;"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 style="margin-bottom: 0.25rem; font-weight: 600;">Personal Avatar</h4>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">JPG, GIF or
+                                PNG. Max size of 800K</p>
+                            <div style="display: flex; gap: 10px;">
+                                <button type="button" class="btn" id="uploadBtn"
+                                    style="border: 1px solid var(--border-color); font-size: 0.8rem; padding: 0.4rem 0.8rem;">Upload
+                                    New</button>
+                                <button type="button" class="btn" id="removeAvatarBtn"
+                                    style="color: var(--danger); font-size: 0.8rem; padding: 0.4rem 0.8rem;">Remove</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form id="profileForm">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                            <div class="form-group">
+                                <label
+                                    style="display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.9rem;">Full
+                                    Name</label>
+                                <input type="text" name="username" class="form-control" value="{{ user.username }}"
+                                    style="background: var(--input-bg);">
+                            </div>
+                            <div class="form-group">
+                                <label
+                                    style="display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.9rem;">Email
+                                    Address</label>
+                                <input type="email" name="email" class="form-control" value="{{ user.email or '' }}"
+                                    style="background: var(--input-bg);">
+                            </div>
+                            <div class="form-group">
+                                <label
+                                    style="display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.9rem;">Phone
+                                    Number</label>
+                                <input type="text" class="form-control" value="+1 (555) 001-2024"
+                                    style="background: var(--input-bg);" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label
+                                    style="display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.9rem;">Designation</label>
+                                <input type="text" class="form-control" value="{{ user.role }}"
+                                    style="background: var(--input-bg);" disabled>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Security Section -->
+            <div id="security" class="card" style="margin-bottom: 2rem;">
+                <div style="padding: 1.5rem; border-bottom: 1px solid var(--border-color);">
+                    <h3 style="font-weight: 600; color: var(--text-main);">Security Settings</h3>
+                </div>
+                <div style="padding: 2rem;">
+                    <div style="margin-bottom: 2rem;">
+                        <h4 style="font-size: 1rem; margin-bottom: 1rem; font-weight: 600;">Change Password</h4>
+                        <form id="passwordForm">
+                            <div style="display: grid; gap: 1.5rem; max-width: 400px;">
+                                <div class="form-group">
+                                    <label
+                                        style="display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.85rem;">Current
+                                        Password</label>
+                                    <input type="password" name="current_password" class="form-control"
+                                        placeholder="••••••••" required>
+                                </div>
+                                <div class="form-group">
+                                    <label
+                                        style="display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.85rem;">New
+                                        Password</label>
+                                    <input type="password" name="new_password" class="form-control"
+                                        placeholder="••••••••" required minlength="6">
+                                </div>
+                                <button type="submit" class="btn btn-primary"
+                                    style="width: fit-content; padding: 0.5rem 1.5rem;">Update Password</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div style="height: 1px; background: var(--border-color); margin: 2rem 0;"></div>
+
+                    <div>
+                        <h4 style="font-size: 1rem; margin-bottom: 1rem; font-weight: 600;">Two-Factor Authentication
+                        </h4>
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: rgba(59, 130, 246, 0.1); border-radius: 12px; border: 1px solid rgba(59, 130, 246, 0.2);">
+                            <div style="display: flex; gap: 1rem; align-items: center;">
+                                <div
+                                    style="background: var(--card-bg); width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--primary-color);">
+                                    <i class="fas fa-mobile-alt"></i>
+                                </div>
+                                <div>
+                                    <p style="font-weight: 600; font-size: 0.9rem; color: var(--text-main);">
+                                        Authentication App</p>
+                                    <p style="font-size: 0.8rem; color: var(--text-muted);">Secure your account with 2FA
+                                        codes.</p>
+                                </div>
+                            </div>
+                            <button id="setup2faBtn" class="btn"
+                                style="background: var(--card-bg); border: 1px solid var(--primary-color); color: var(--primary-color); font-size: 0.85rem; padding: 0.4rem 1rem; font-weight: 500;">Setup</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notifications Section -->
+            <div id="notifications" class="card" style="margin-bottom: 2rem;">
+                <div
+                    style="padding: 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="font-weight: 600; color: var(--text-main);">Email Notifications</h3>
+                    <button id="saveNotiBtn" class="btn btn-primary"
+                        style="padding: 0.5rem 1rem; font-size: 0.85rem;">Save Preferences</button>
+                </div>
+                <div style="padding: 2rem;">
+                    <form id="notiForm">
+                        <div style="display: grid; gap: 1.5rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <p style="font-weight: 500; font-size: 0.9rem;">Contract Expiry Alerts</p>
+                                    <p style="font-size: 0.8rem; color: var(--text-muted);">Get notified 30 days before
+                                        a contract expires.</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" name="notify_contracts" {% if user.notify_contracts
+                                        %}checked{% endif %}>
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <p style="font-weight: 500; font-size: 0.9rem;">New Work Order Assigned</p>
+                                    <p style="font-size: 0.8rem; color: var(--text-muted);">Receive an email when a new
+                                        order is put on your queue.</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" name="notify_jobs" {% if user.notify_jobs %}checked{% endif
+                                        %}>
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <p style="font-weight: 500; font-size: 0.9rem;">Daily System Digest</p>
+                                    <p style="font-size: 0.8rem; color: var(--text-muted);">A summary of all activities
+                                        from the previous day.</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" name="notify_digest" {% if user.notify_digest %}checked{%
+                                        endif %}>
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Appearance Section -->
+            <div id="appearance" class="card" style="margin-bottom: 2rem;">
+                <div style="padding: 1.5rem; border-bottom: 1px solid var(--border-color);">
+                    <h3 style="font-weight: 600; color: var(--text-main);">Appearance</h3>
+                </div>
+                <div style="padding: 2rem;">
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;">
+                        <div class="theme-option {% if user.theme == 'light' %}active{% endif %}" data-theme="light">
+                            <div class="theme-preview light"></div>
+                            <p>Light Mode</p>
+                        </div>
+                        <div class="theme-option {% if user.theme == 'dark' %}active{% endif %}" data-theme="dark">
+                            <div class="theme-preview dark"></div>
+                            <p>Dark Mode</p>
+                        </div>
+                        <div class="theme-option {% if user.theme == 'system' %}active{% endif %}" data-theme="system">
+                            <div class="theme-preview system"></div>
+                            <p>System Default</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Config Section -->
+            <div id="system" class="card" style="margin-bottom: 2rem;">
+                <div
+                    style="padding: 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="font-weight: 600; color: var(--text-main);">System Status</h3>
+                    <button id="refreshStatsBtn" class="btn" style="color: var(--primary-color); font-size: 0.85rem;"><i
+                            class="fas fa-sync-alt"></i> Refresh Stats</button>
+                </div>
+                <div style="padding: 2rem;">
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
+                                <i class="fas fa-database"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-label">Database</p>
+                                <p id="dbStatus" class="stat-value">Healthy</p>
+                                <p id="dbMeta" class="stat-sub">Connecting...</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
+                                <i class="fas fa-microchip"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-label">System Health</p>
+                                <p id="sysHealth" class="stat-value">---</p>
+                                <p id="sysMeta" class="stat-sub">CPU: --%, RAM: --%</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
+                                <i class="fas fa-plug"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-label">AI API Status</p>
+                                <p id="apiStatus" class="stat-value">---</p>
+                                <p id="apiMeta" class="stat-sub">Ping: --ms</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+    .settings-nav-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0.85rem 1rem;
+        border-radius: 10px;
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .settings-nav-item i {
+        font-size: 1.1rem;
+    }
+
+    .settings-nav-item:hover {
+        background: rgba(59, 130, 246, 0.05);
+        color: var(--primary-color);
+    }
+
+    .settings-nav-item.active {
+        background: rgba(59, 130, 246, 0.1);
+        color: var(--primary-color);
+    }
+
+    .theme-option {
+        cursor: pointer;
+        border: 2px solid var(--border-color);
+        border-radius: 12px;
+        padding: 1rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        background: var(--card-bg);
+    }
+
+    .theme-option:hover {
+        border-color: var(--primary-color);
+    }
+
+    .theme-option.active {
+        border-color: var(--primary-color);
+        background: rgba(59, 130, 246, 0.05);
+    }
+
+    .theme-preview {
+        height: 60px;
+        border-radius: 8px;
+        margin-bottom: 0.75rem;
+    }
+
+    .theme-preview.light {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    .theme-preview.dark {
+        background: #0f172a;
+    }
+
+    .theme-preview.system {
+        background: linear-gradient(135deg, #f8fafc 50%, #0f172a 50%);
+    }
+
+    /* Switch Component */
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 44px;
+        height: 24px;
+    }
+
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #cbd5e1;
+        transition: .4s;
+    }
+
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: .4s;
+    }
+
+    input:checked+.slider {
+        background-color: var(--primary-color);
+    }
+
+    input:checked+.slider:before {
+        transform: translateX(20px);
+    }
+
+    .slider.round {
+        border-radius: 24px;
+    }
+
+    .slider.round:before {
+        border-radius: 50%;
+    }
+
+    /* Stat Cards */
+    .stat-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        transition: var(--transition);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-sm);
+        border-color: var(--primary-color);
+    }
+
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+
+    .stat-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .stat-label {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-main);
+        margin-bottom: 0.15rem;
+    }
+
+    .stat-sub {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (() => {
+        // Tab switching logic
+        const navItems = document.querySelectorAll('.settings-nav-item');
+        const containers = document.querySelectorAll('.settings-container > div.card');
+
+        navItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                const targetId = item.getAttribute('href').substring(1);
+
+                // Update active nav
+                navItems.forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+
+                // Show target section
+                containers.forEach(c => {
+                    if (c.id === targetId) {
+                        c.style.display = 'block';
+                    } else {
+                        c.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        // Initial state: show first section, hide others (if hash exists)
+        const hash = window.location.hash || '#profile';
+        const activeItem = document.querySelector(`.settings-nav-item[href="${hash}"]`);
+        if (activeItem) activeItem.click();
+
+        // Form submissions prevention
+        document.querySelectorAll('form').forEach(f => f.onsubmit = (e) => e.preventDefault());
+
+        // Avatar Logic
+        const avatarInput = document.getElementById('avatarInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const triggerUpload = document.getElementById('triggerUpload');
+        const removeAvatarBtn = document.getElementById('removeAvatarBtn');
+        const userAvatar = document.getElementById('userAvatar');
+
+        const openPicker = () => avatarInput.click();
+        if (uploadBtn) uploadBtn.onclick = openPicker;
+        if (triggerUpload) triggerUpload.onclick = openPicker;
+
+        if (avatarInput) {
+            avatarInput.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                if (file.size > 800 * 1024) {
+                    if (window.showToast) showToast("File too large (Max 800K)", "error");
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('avatar', file);
+
+                fetch('/api/settings/avatar', {
+                    method: 'POST',
+                    body: formData
+                })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            userAvatar.src = data.avatar_url;
+                            if (window.showToast) showToast("Avatar updated!", "success");
+                        } else {
+                            if (window.showToast) showToast(data.error || "Upload failed", "error");
+                        }
+                    });
+            };
+        }
+
+        if (removeAvatarBtn) {
+            removeAvatarBtn.onclick = () => {
+                fetch('/api/settings/avatar/remove', { method: 'POST' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            userAvatar.src = `https://i.pravatar.cc/150?u={{ user.username }}`;
+                            if (window.showToast) showToast("Avatar removed", "success");
+                        }
+                    });
+            };
+        }
+
+        // Save Profile
+        const saveProfileBtn = document.getElementById('saveProfileBtn');
+        if (saveProfileBtn) {
+            saveProfileBtn.onclick = () => {
+                const form = document.getElementById('profileForm');
+                const formData = new FormData(form);
+                fetch('/api/settings/profile', {
+                    method: 'POST',
+                    body: formData
+                })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            if (window.showToast) showToast(data.message, "success");
+                        } else {
+                            if (window.showToast) showToast(data.error || "Update failed", "error");
+                        }
+                    });
+            };
+        }
+
+        // Password Update
+        const passForm = document.getElementById('passwordForm');
+        if (passForm) {
+            passForm.onsubmit = (e) => {
+                e.preventDefault();
+                const formData = new FormData(passForm);
+                fetch('/api/settings/password', {
+                    method: 'POST',
+                    body: formData
+                })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            if (window.showToast) showToast(data.message, "success");
+                            passForm.reset();
+                        } else {
+                            if (window.showToast) showToast(data.error || "Update failed", "error");
+                        }
+                    });
+            };
+        }
+
+        // Notifications Update
+        const saveNotiBtn = document.getElementById('saveNotiBtn');
+        if (saveNotiBtn) {
+            saveNotiBtn.onclick = () => {
+                const form = document.getElementById('notiForm');
+                const formData = new FormData(form);
+                fetch('/api/settings/notifications', {
+                    method: 'POST',
+                    body: formData
+                })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            if (window.showToast) showToast(data.message, "success");
+                        }
+                    });
+            };
+        }
+
+        // Theme switching
+        const themeOptions = document.querySelectorAll('.theme-option');
+        themeOptions.forEach(opt => {
+            opt.onclick = () => {
+                const theme = opt.getAttribute('data-theme');
+                fetch('/api/settings/appearance', {
+                    method: 'POST',
+                    body: new URLSearchParams({ theme: theme })
+                })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            themeOptions.forEach(o => o.classList.remove('active'));
+                            opt.classList.add('active');
+                            if (window.showToast) showToast(data.message, "success");
+                            // Update UI theme immediately
+                            if (theme === 'dark') document.body.classList.add('dark-theme');
+                            else if (theme === 'light') document.body.classList.remove('dark-theme');
+                        }
+                    });
+            };
+        });
+
+        // System Stats logic
+        const refreshStatsBtn = document.getElementById('refreshStatsBtn');
+        const loadStats = () => {
+            fetch('/api/system/stats')
+                .then(r => r.json())
+                .then(data => {
+                    const healthEl = document.getElementById('sysHealth');
+                    if (healthEl) healthEl.innerText = 'Optimal';
+                    const metaEl = document.getElementById('sysMeta');
+                    if (metaEl) metaEl.innerText = `CPU: ${data.system.cpu}, RAM: ${data.system.memory}`;
+                    const apiEl = document.getElementById('apiStatus');
+                    if (apiEl) apiEl.innerText = data.api.gemini;
+                    const apiMetaEl = document.getElementById('apiMeta');
+                    if (apiMetaEl) apiMetaEl.innerText = `Latency: ${data.api.latency}`;
+                    const dbMetaEl = document.getElementById('dbMeta');
+                    if (dbMetaEl) dbMetaEl.innerText = `${data.database.users} users, ${data.database.contracts} contracts`;
+                });
+        };
+
+        if (refreshStatsBtn) refreshStatsBtn.onclick = loadStats;
+        loadStats(); // initial load
+    })();
+</script>
+{% endblock %}

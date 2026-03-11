@@ -1,0 +1,462 @@
+{% extends "layout.html" %}
+
+{% block title %}Smart Scheduler - cognitive _management{% endblock %}
+
+{% block content %}
+<div class="scheduler-container">
+    <div class="scheduler-header">
+        <div>
+            <h1 class="gradient-text">Smart Task Scheduler</h1>
+            <p class="subtitle">AI-driven workflow optimization and strategic planning.</p>
+        </div>
+        <button id="optimizeBtn" class="btn btn-primary btn-glow">
+            <i class="fas fa-sparkles"></i> AI Optimize Schedule
+        </button>
+    </div>
+
+    <div class="scheduler-grid">
+        <!-- Left Column: Current Load -->
+        <div class="load-column">
+            <div class="glass-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-list-check"></i> Operational Layer</h3>
+                    <span class="badge">{{ jobs|length + work_orders|length }} Items</span>
+                </div>
+                <div class="items-list">
+                    <h4 class="list-label">Active Jobs</h4>
+                    {% for job in jobs %}
+                    <div class="item-card job-item">
+                        <div class="item-main">
+                            <span class="priority-dot {{ job.priority.lower() }}"></span>
+                            <div class="item-info">
+                                <div class="item-title">{{ job.title }}</div>
+                                <div class="item-meta">Assigned to: {{ job.assignee }}</div>
+                            </div>
+                        </div>
+                        <span class="status-pill {{ job.status.lower().replace(' ', '-') }}">{{ job.status }}</span>
+                    </div>
+                    {% endfor %}
+
+                    <h4 class="list-label" style="margin-top: 1.5rem;">Pending Work Orders</h4>
+                    {% for wo in work_orders %}
+                    <div class="item-card wo-item">
+                        <div class="item-main">
+                            <i class="fas fa-tools"></i>
+                            <div class="item-info">
+                                <div class="item-title">{{ wo.title }}</div>
+                                <div class="item-meta">Due: {{ wo.due_date }}</div>
+                            </div>
+                        </div>
+                        <span class="status-pill {{ wo.status.lower() }}">{{ wo.status }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: AI Strategy (Hidden by default) -->
+        <div class="strategy-column">
+            <div id="loadingState" class="glass-card hidden">
+                <div class="scanner-box">
+                    <div class="scan-line"></div>
+                    <div class="scan-text">Analyzing operational load...</div>
+                </div>
+            </div>
+
+            <div id="strategyResult" class="glass-card hidden">
+                <div class="card-header">
+                    <h3><i class="fas fa-brain"></i> AI Optimization Strategy</h3>
+                    <div class="ai-badge">Gemini Strategist</div>
+                </div>
+
+                <div class="strategy-body">
+                    <div id="strategySummary" class="strategy-summary"></div>
+
+                    <div class="transformations-list">
+                        <h4>Suggested Transformations</h4>
+                        <div id="transformationCards"></div>
+                    </div>
+
+                    <div class="insights-box">
+                        <h4>Strategic Insights</h4>
+                        <ul id="strategyInsights"></ul>
+                    </div>
+                </div>
+
+                <div class="strategy-footer">
+                    <button id="applyBtn" class="btn btn-success w-full">
+                        <i class="fas fa-bolt"></i> Apply Transformations
+                    </button>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="glass-card empty-card">
+                <i class="fas fa-calendar-check"></i>
+                <h3>Ready to Optimize</h3>
+                <p>Run the AI Strategist to discover bottlenecks and optimize your workforce distribution.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .scheduler-container {
+        padding: 1rem;
+    }
+
+    .scheduler-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .gradient-text {
+        font-size: 2rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .scheduler-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        height: calc(100vh - 200px);
+    }
+
+    .glass-card {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        border-radius: 1.5rem;
+        padding: 1.5rem;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+    }
+
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .card-header h3 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .items-list {
+        overflow-y: auto;
+        flex: 1;
+        padding-right: 0.5rem;
+    }
+
+    .list-label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        color: #64748b;
+        letter-spacing: 0.05em;
+        margin-bottom: 1rem;
+    }
+
+    .item-card {
+        background: white;
+        border-radius: 1rem;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border: 1px solid #f1f5f9;
+        transition: transform 0.2s;
+    }
+
+    .item-card:hover {
+        transform: translateX(5px);
+        border-color: #3b82f6;
+    }
+
+    .item-main {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .item-title {
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .item-meta {
+        font-size: 0.8rem;
+        color: #64748b;
+    }
+
+    .priority-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+    }
+
+    .priority-dot.high {
+        background: #ef4444;
+    }
+
+    .priority-dot.medium {
+        background: #f59e0b;
+    }
+
+    .priority-dot.low {
+        background: #10b981;
+    }
+
+    .status-pill {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+    }
+
+    .status-pill.pending {
+        background: #fee2e2;
+        color: #ef4444;
+    }
+
+    .status-pill.in-progress {
+        background: #dbeafe;
+        color: #3b82f6;
+    }
+
+    .status-pill.scheduled {
+        background: #fef3c7;
+        color: #f59e0b;
+    }
+
+    /* Empty State */
+    .empty-card {
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        color: #94a3b8;
+    }
+
+    .empty-card i {
+        font-size: 4rem;
+        margin-bottom: 1.5rem;
+        opacity: 0.3;
+    }
+
+    /* AI Loading State */
+    .scanner-box {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+    }
+
+    .scan-line {
+        width: 200px;
+        height: 2px;
+        background: var(--primary-color);
+        box-shadow: 0 0 15px var(--primary-color);
+        position: absolute;
+        animation: scan 2s infinite ease-in-out;
+    }
+
+    @keyframes scan {
+
+        0%,
+        100% {
+            top: 30%;
+        }
+
+        50% {
+            top: 70%;
+        }
+    }
+
+    .scan-text {
+        margin-top: 3rem;
+        font-weight: 600;
+        color: var(--primary-color);
+    }
+
+    /* Strategy Content */
+    .strategy-summary {
+        background: #f8fafc;
+        border-radius: 1rem;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+        line-height: 1.6;
+        font-size: 0.95rem;
+        border-left: 4px solid #8b5cf6;
+    }
+
+    .strategy-body {
+        overflow-y: auto;
+        flex: 1;
+        padding-right: 0.5rem;
+    }
+
+    .transformation-card {
+        background: white;
+        border-radius: 1rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid #10b981;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    }
+
+    .trans-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+    }
+
+    .trans-type {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        color: #64748b;
+    }
+
+    .trans-change {
+        color: #10b981;
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+
+    .trans-reason {
+        font-size: 0.85rem;
+        color: #64748b;
+        font-style: italic;
+    }
+
+    .insights-box {
+        margin-top: 1.5rem;
+        background: #eff6ff;
+        border-radius: 1rem;
+        padding: 1.25rem;
+    }
+
+    .insights-box h4 {
+        margin-bottom: 0.75rem;
+        color: #1e40af;
+    }
+
+    .insights-box ul {
+        padding-left: 1.5rem;
+        font-size: 0.9rem;
+        color: #1e3a8a;
+    }
+
+    .strategy-footer {
+        margin-top: auto;
+        padding-top: 1.5rem;
+    }
+
+    .hidden {
+        display: none !important;
+    }
+
+    .btn-glow {
+        box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+    }
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (() => {
+        const optimizeBtn = document.getElementById('optimizeBtn');
+        const applyBtn = document.getElementById('applyBtn');
+        const emptyState = document.getElementById('emptyState');
+        const loadingState = document.getElementById('loadingState');
+        const strategyResult = document.getElementById('strategyResult');
+
+        let currentStrategy = null;
+
+        if (optimizeBtn) {
+            optimizeBtn.addEventListener('click', async () => {
+                emptyState.classList.add('hidden');
+                strategyResult.classList.add('hidden');
+                loadingState.classList.remove('hidden');
+                optimizeBtn.disabled = true;
+
+                try {
+                    const response = await fetch('/api/scheduler/optimize', { method: 'POST' });
+                    const data = await response.json();
+
+                    currentStrategy = data;
+
+                    document.getElementById('strategySummary').textContent = data.summary;
+
+                    const transContainer = document.getElementById('transformationCards');
+                    transContainer.innerHTML = data.transformations.map(t => `
+                        <div class="transformation-card">
+                            <div class="trans-header">
+                                <span class="trans-type">${t.type} | ${t.title}</span>
+                                <span class="trans-change">${t.change}</span>
+                            </div>
+                            <div class="trans-reason">"${t.reason}"</div>
+                        </div>
+                    `).join('');
+
+                    const insightContainer = document.getElementById('strategyInsights');
+                    insightContainer.innerHTML = data.insights.map(i => `<li>${i}</li>`).join('');
+
+                    loadingState.classList.add('hidden');
+                    strategyResult.classList.remove('hidden');
+                } catch (error) {
+                    console.error(error);
+                    if (window.showToast) showToast('Strategic analysis failed.', 'error');
+                    emptyState.classList.remove('hidden');
+                    loadingState.classList.add('hidden');
+                } finally {
+                    optimizeBtn.disabled = false;
+                }
+            });
+        }
+
+        if (applyBtn) {
+            applyBtn.addEventListener('click', async () => {
+                applyBtn.disabled = true;
+                applyBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Applying...';
+
+                try {
+                    const response = await fetch('/api/scheduler/apply', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ transformations: currentStrategy.transformations })
+                    });
+                    const data = await response.json();
+
+                    if (data.success) {
+                        if (window.showToast) showToast('Transformations applied!', 'success');
+                    }
+                } catch (error) {
+                    if (window.showToast) showToast('Execution error.', 'error');
+                } finally {
+                    applyBtn.disabled = false;
+                    applyBtn.innerHTML = '<i class="fas fa-bolt"></i> Apply Transformations';
+                }
+            });
+        }
+    })();
+</script>
+{% endblock %}

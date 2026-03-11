@@ -1,0 +1,258 @@
+{% extends "layout.html" %}
+
+{% block title %}Work Orders - cognitive _management{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h1 style="font-size: 1.875rem; font-weight: 700;">Work Orders</h1>
+        <p style="color: var(--text-muted);">Technical maintenance and on-site tasks.</p>
+    </div>
+    <button class="btn btn-primary" id="openAddOrderModal">
+        <i class="fas fa-tools"></i> New Work Order
+    </button>
+</div>
+
+<div class="card">
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Order Details</th>
+                    <th>Technician</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td style="font-weight: 500;">
+                        <a href="javascript:void(0)" class="clickable-title" onclick="viewOrder('{{ item.id }}')">
+                            {{ item.title }}
+                        </a>
+                    </td>
+                    <td>{{ item.technician }}</td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <i class="far fa-calendar-alt" style="color: var(--text-muted);"></i>
+                            {{ item.due_date }}
+                        </div>
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ item.status.lower().replace(' ', '-') }}">
+                            {{ item.status }}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="icon-btn" title="View" onclick="viewOrder('{{ item.id }}')"><i
+                                class="fas fa-eye"></i></button>
+                        <button class="icon-btn" title="Edit" style="margin-left: 10px;"
+                            onclick="editOrder('{{ item.id }}')"><i class="fas fa-edit"></i></button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .clickable-title {
+        color: var(--primary-color);
+        text-decoration: none;
+        font-weight: 600;
+        transition: color 0.2s ease;
+    }
+
+    .clickable-title:hover {
+        color: var(--secondary-color);
+        text-decoration: underline;
+    }
+</style>
+
+<!-- Add Work Order Modal -->
+<div id="addOrderModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>New Work Order</h2>
+            <span class="close-modal" id="closeAddOrderModal">&times;</span>
+        </div>
+        <form action="{{ url_for('add_work_order') }}" method="POST">
+            <div class="form-group">
+                <label for="order_title">Order Details</label>
+                <input type="text" id="order_title" name="title" class="form-control"
+                    placeholder="e.g. Server Maintenance" required>
+            </div>
+            <div class="form-group">
+                <label for="order_tech">Technician</label>
+                <input type="text" id="order_tech" name="technician" class="form-control" placeholder="Technician Name"
+                    required>
+            </div>
+            <div class="form-group">
+                <label for="order_date">Due Date</label>
+                <input type="date" id="order_date" name="due_date" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="order_status">Status</label>
+                <select id="order_status" name="status" class="form-control">
+                    <option value="Scheduled">Scheduled</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Completed">Completed</option>
+                    <option value="On Hold">On Hold</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="cancelAddOrderBtn">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Order</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Work Order Modal -->
+<div id="editOrderModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Edit Work Order</h2>
+            <span class="close-modal" id="closeEditOrderModal">&times;</span>
+        </div>
+        <form id="editOrderForm" method="POST">
+            <div class="form-group">
+                <label for="edit_order_title">Order Details</label>
+                <input type="text" id="edit_order_title" name="title" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_order_tech">Technician</label>
+                <input type="text" id="edit_order_tech" name="technician" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_order_date">Due Date</label>
+                <input type="date" id="edit_order_date" name="due_date" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_order_status">Status</label>
+                <select id="edit_order_status" name="status" class="form-control">
+                    <option value="Scheduled">Scheduled</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Completed">Completed</option>
+                    <option value="On Hold">On Hold</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="cancelEditOrderBtn">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- View Work Order Modal -->
+<div id="viewOrderModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Work Order Details</h2>
+            <span class="close-modal" id="closeViewOrderModal">&times;</span>
+        </div>
+        <div style="display: grid; gap: 1.5rem;">
+            <div>
+                <label style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Title</label>
+                <p id="view_order_title" style="font-size: 1.1rem; font-weight: 600;"></p>
+            </div>
+            <div>
+                <label
+                    style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Technician</label>
+                <p id="view_order_tech"></p>
+            </div>
+            <div style="display: flex; gap: 2rem;">
+                <div>
+                    <label style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Due
+                        Date</label>
+                    <p id="view_order_date"></p>
+                </div>
+                <div>
+                    <label
+                        style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Status</label>
+                    <div><span id="view_order_status" class="status-badge"></span></div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" id="closeViewOrderBtn" style="width: 100%;">Close</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (() => {
+        const addModal = document.getElementById('addOrderModal');
+        const editModal = document.getElementById('editOrderModal');
+        const viewModal = document.getElementById('viewOrderModal');
+
+        const openAddBtn = document.getElementById('openAddOrderModal');
+        const closeAddBtn = document.getElementById('closeAddOrderModal');
+        const cancelAddBtn = document.getElementById('cancelAddOrderBtn');
+
+        const closeEditBtn = document.getElementById('closeEditOrderModal');
+        const cancelEditBtn = document.getElementById('cancelEditOrderBtn');
+
+        const closeViewBtn = document.getElementById('closeViewOrderBtn');
+        const closeViewX = document.getElementById('closeViewOrderModal');
+
+        const openM = (m) => m ? m.classList.add('active') : null;
+        const closeM = (m) => m ? m.classList.remove('active') : null;
+
+        if (openAddBtn) openAddBtn.addEventListener('click', () => openM(addModal));
+        if (closeAddBtn) closeAddBtn.onclick = () => closeM(addModal);
+        if (cancelAddBtn) cancelAddBtn.onclick = () => closeM(addModal);
+
+        if (closeEditBtn) closeEditBtn.onclick = () => closeM(editModal);
+        if (cancelEditBtn) cancelEditBtn.onclick = () => closeM(editModal);
+
+        if (closeViewBtn) closeViewBtn.onclick = () => closeM(viewModal);
+        if (closeViewX) closeViewX.onclick = () => closeM(viewModal);
+
+        // Outside click
+        window.addEventListener('click', (e) => {
+            if (e.target === editModal) closeM(editModal);
+            if (e.target === viewModal) closeM(viewModal);
+            if (e.target === addModal) closeM(addModal);
+        });
+
+        window.viewOrder = (id) => {
+            fetch(`/api/work_orders/${id}`)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('view_order_title').textContent = data.title;
+                    document.getElementById('view_order_tech').textContent = data.technician;
+                    document.getElementById('view_order_date').textContent = data.due_date;
+                    const statusEl = document.getElementById('view_order_status');
+                    statusEl.textContent = data.status;
+                    statusEl.className = `status-badge status-${data.status.toLowerCase().replace(' ', '-')}`;
+                    openM(viewModal);
+                });
+        };
+
+        window.editOrder = (id) => {
+            fetch(`/api/work_orders/${id}`)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('edit_order_title').value = data.title;
+                    document.getElementById('edit_order_tech').value = data.technician;
+                    document.getElementById('edit_order_date').value = data.due_date;
+                    document.getElementById('edit_order_status').value = data.status;
+                    document.getElementById('editOrderForm').action = `/api/work_orders/${id}`;
+                    openM(editModal);
+                });
+        };
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const viewId = urlParams.get('view');
+        if (viewId) window.viewOrder(viewId);
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,380 @@
+{% extends "layout.html" %}
+
+{% block title %}Jobs - cognitive _management{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h1 style="font-size: 1.875rem; font-weight: 700;">Job Board</h1>
+        <p style="color: var(--text-muted);">Manage workflows with drag-and-drop.</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <button class="btn btn-outline" hx-get="{{ url_for('jobs') }}" hx-target="#main-content-area">
+            <i class="fas fa-sync"></i> Refresh
+        </button>
+        <button class="btn btn-primary" id="openAddJobModal">
+            <i class="fas fa-plus"></i> Create Job
+        </button>
+    </div>
+</div>
+
+<div class="kanban-board">
+    <!-- Pending Column -->
+    <div class="kanban-column" id="pending-col">
+        <div class="kanban-header">
+            <h3>Pending</h3>
+            <span class="count-badge">0</span>
+        </div>
+        <div class="kanban-list" id="Pending" data-status="Pending">
+            {% for item in items if item.status == 'Pending' %}
+            <div class="kanban-card" data-id="{{ item.id }}" onclick="viewJob('{{ item.id }}')">
+                <div class="priority-tag {{ item.priority.lower() }}">{{ item.priority }}</div>
+                <h4>{{ item.title }}</h4>
+                <div class="card-footer">
+                    <div class="assignee">
+                        <img src="https://i.pravatar.cc/150?u={{ item.assignee }}">
+                        <span>{{ item.assignee }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- In Progress Column -->
+    <div class="kanban-column" id="progress-col">
+        <div class="kanban-header">
+            <h3>In Progress</h3>
+            <span class="count-badge">0</span>
+        </div>
+        <div class="kanban-list" id="InProgress" data-status="In Progress">
+            {% for item in items if item.status == 'In Progress' %}
+            <div class="kanban-card" data-id="{{ item.id }}" onclick="viewJob('{{ item.id }}')">
+                <div class="priority-tag {{ item.priority.lower() }}">{{ item.priority }}</div>
+                <h4>{{ item.title }}</h4>
+                <div class="card-footer">
+                    <div class="assignee">
+                        <img src="https://i.pravatar.cc/150?u={{ item.assignee }}">
+                        <span>{{ item.assignee }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Completed Column -->
+    <div class="kanban-column" id="completed-col">
+        <div class="kanban-header">
+            <h3>Completed</h3>
+            <span class="count-badge">0</span>
+        </div>
+        <div class="kanban-list" id="Completed" data-status="Completed">
+            {% for item in items if item.status == 'Completed' %}
+            <div class="kanban-card" data-id="{{ item.id }}" onclick="viewJob('{{ item.id }}')">
+                <div class="priority-tag {{ item.priority.lower() }}">{{ item.priority }}</div>
+                <h4>{{ item.title }}</h4>
+                <div class="card-footer">
+                    <div class="assignee">
+                        <img src="https://i.pravatar.cc/150?u={{ item.assignee }}">
+                        <span>{{ item.assignee }}</span>
+                    </div>
+                    <i class="fas fa-check-circle" style="color: var(--success);"></i>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .kanban-board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        align-items: flex-start;
+    }
+
+    .kanban-column {
+        background: #f4f7fa;
+        border-radius: 12px;
+        min-height: 500px;
+        padding: 1rem;
+        border: 1px solid #e2e8f0;
+    }
+
+    .kanban-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .kanban-header h3 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--secondary-color);
+    }
+
+    .count-badge {
+        background: #cbd5e1;
+        color: #475569;
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 12px;
+    }
+
+    .kanban-list {
+        min-height: 400px;
+    }
+
+    .kanban-card {
+        background: white;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        cursor: grab;
+        border: 1px solid transparent;
+        transition: all 0.2s ease;
+    }
+
+    .kanban-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        border-color: var(--primary-color);
+    }
+
+    .kanban-card h4 {
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin: 0.5rem 0;
+    }
+
+    .priority-tag {
+        display: inline-block;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 2px 6px;
+        border-radius: 4px;
+        margin-bottom: 0.5rem;
+    }
+
+    .priority-tag.high {
+        background: #fee2e2;
+        color: #ef4444;
+    }
+
+    .priority-tag.medium {
+        background: #fef3c7;
+        color: #f59e0b;
+    }
+
+    .priority-tag.low {
+        background: #dcfce7;
+        color: #10b981;
+    }
+
+    .card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid #f1f5f9;
+    }
+
+    .assignee {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.8rem;
+        color: #64748b;
+    }
+
+    .assignee img {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+    }
+
+    .sortable-ghost {
+        opacity: 0.4;
+        background: var(--primary-color) !important;
+    }
+</style>
+
+<!-- Reuse Modals from original but stripped down if needed -->
+<!-- Add Job Modal -->
+<div id="addJobModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Create New Job</h2>
+            <span class="close-modal" id="closeAddJobModal">&times;</span>
+        </div>
+        <form action="{{ url_for('add_job') }}" method="POST">
+            <div class="form-group">
+                <label for="job_title">Job Title</label>
+                <input type="text" id="job_title" name="title" class="form-control" placeholder="e.g. Design Review"
+                    required>
+            </div>
+            <div class="form-group">
+                <label for="job_assignee">Assignee</label>
+                <input type="text" id="job_assignee" name="assignee" class="form-control" placeholder="Username"
+                    required>
+            </div>
+            <div class="form-group">
+                <label for="job_priority">Priority</label>
+                <select id="job_priority" name="priority" class="form-control">
+                    <option value="Low">Low</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="High">High</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="job_status">Status</label>
+                <select id="job_status" name="status" class="form-control">
+                    <option value="Pending">Pending</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Completed">Completed</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="cancelAddJobBtn">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Job</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- View Job Modal -->
+<div id="viewJobModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Job Details</h2>
+            <span class="close-modal" id="closeViewJobModal">&times;</span>
+        </div>
+        <div style="display: grid; gap: 1.5rem;">
+            <div>
+                <label style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Title</label>
+                <p id="view_job_title" style="font-size: 1.1rem; font-weight: 600;"></p>
+            </div>
+            <div>
+                <label style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Assignee</label>
+                <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
+                    <img id="view_job_assignee_img" src="" style="width: 32px; height: 32px; border-radius: 50%;">
+                    <span id="view_job_assignee"></span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 2rem;">
+                <div>
+                    <label
+                        style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Priority</label>
+                    <p id="view_job_priority" style="font-weight: 600;"></p>
+                </div>
+                <div>
+                    <label
+                        style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Status</label>
+                    <p><span id="view_job_status" class="status-badge"></span></p>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer" style="justify-content: space-between;">
+            <button type="button" class="btn btn-outline" id="editJobBtnRef">Edit Info</button>
+            <button type="button" class="btn btn-primary" id="closeViewJobBtn">Close</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (() => {
+        const lists = ['Pending', 'InProgress', 'Completed'];
+
+        const updateCounts = () => {
+            lists.forEach(id => {
+                const list = document.getElementById(id);
+                if (!list) return;
+                const count = list.children.length;
+                list.parentElement.querySelector('.count-badge').textContent = count;
+            });
+        };
+
+        updateCounts();
+
+        lists.forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            new Sortable(el, {
+                group: 'jobs',
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                onEnd: async (evt) => {
+                    const jobId = evt.item.dataset.id;
+                    const newStatus = evt.to.dataset.status;
+
+                    try {
+                        const response = await fetch('/api/jobs/move', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ job_id: jobId, status: newStatus })
+                        });
+
+                        if (response.ok) {
+                            if (window.showToast) {
+                                showToast(`Job moved to ${newStatus}`, 'success');
+                            }
+                            updateCounts();
+                        }
+                    } catch (err) {
+                        console.error(err);
+                    }
+                }
+            });
+        });
+
+        // Modal Logic
+        const addModal = document.getElementById('addJobModal');
+        const viewModal = document.getElementById('viewJobModal');
+        const openAddBtn = document.getElementById('openAddJobModal');
+        const closeAddBtn = document.getElementById('closeAddJobModal');
+        const cancelAddBtn = document.getElementById('cancelAddJobBtn');
+        const closeViewBtn = document.getElementById('closeViewJobBtn');
+        const closeViewX = document.getElementById('closeViewJobModal');
+
+        const openM = (m) => m.classList.add('active');
+        const closeM = (m) => m.classList.remove('active');
+
+        if (openAddBtn) openAddBtn.addEventListener('click', () => openM(addModal));
+        if (closeAddBtn) closeAddBtn.addEventListener('click', () => closeM(addModal));
+        if (cancelAddBtn) cancelAddBtn.addEventListener('click', () => closeM(addModal));
+        if (closeViewBtn) closeViewBtn.addEventListener('click', () => closeM(viewModal));
+        if (closeViewX) closeViewX.addEventListener('click', () => closeM(viewModal));
+
+        window.viewJob = (id) => {
+            fetch(`/api/jobs/${id}`)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('view_job_title').textContent = data.title;
+                    document.getElementById('view_job_assignee').textContent = data.assignee;
+                    document.getElementById('view_job_assignee_img').src = `https://i.pravatar.cc/150?u=${data.assignee}`;
+                    document.getElementById('view_job_priority').textContent = data.priority;
+                    const statusEl = document.getElementById('view_job_status');
+                    statusEl.textContent = data.status;
+                    statusEl.className = `status-badge status-${data.status.toLowerCase().replace(' ', '-')}`;
+
+                    document.getElementById('editJobBtnRef').onclick = () => {
+                        closeM(viewModal);
+                        if (window.showToast) showToast("Use 'Create' or drag-and-drop to manage jobs.", 'warning');
+                    };
+                    openM(viewModal);
+                });
+        };
+    })();
+</script>
+{% endblock %}

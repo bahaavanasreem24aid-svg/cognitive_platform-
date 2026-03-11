@@ -1,0 +1,229 @@
+{% extends "layout.html" %}
+
+{% block title %}Dashboard - cognitive _management{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
+    <h1 style="font-size: 1.875rem; font-weight: 700;">Welcome back, {{ session.username }}!</h1>
+    <p style="color: var(--text-muted);">Here's what's happening in your system today.</p>
+</div>
+
+<div class="stats-grid">
+    <a href="{{ url_for('contracts') }}" class="card stat-card clickable-card">
+        <div class="stat-icon icon-blue">
+            <i class="fas fa-file-contract"></i>
+        </div>
+        <div class="stat-info">
+            <h3 id="stat-contracts">{{ stats.contracts }}</h3>
+            <p>Total Contracts</p>
+        </div>
+    </a>
+    <a href="{{ url_for('jobs') }}" class="card stat-card clickable-card">
+        <div class="stat-icon icon-green">
+            <i class="fas fa-briefcase"></i>
+        </div>
+        <div class="stat-info">
+            <h3 id="stat-jobs">{{ stats.jobs }}</h3>
+            <p>Active Jobs</p>
+        </div>
+    </a>
+    <a href="{{ url_for('work_orders') }}" class="card stat-card clickable-card">
+        <div class="stat-icon icon-yellow">
+            <i class="fas fa-tasks"></i>
+        </div>
+        <div class="stat-info">
+            <h3 id="stat-work-orders">{{ stats.work_orders }}</h3>
+            <p>Pending Work Orders</p>
+        </div>
+    </a>
+    <div class="card stat-card">
+        <div class="stat-icon icon-red">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-info">
+            <h3 id="stat-tasks">{{ stats.tasks }}</h3>
+            <p>Completed Tasks</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .clickable-card {
+        text-decoration: none;
+        color: inherit;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        cursor: pointer;
+    }
+
+    .clickable-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-lg);
+        border-color: var(--primary-color);
+    }
+</style>
+
+<div class="dashboard-row">
+    <div class="card" style="flex: 2;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h2 style="font-size: 1.1rem; font-weight: 600;">System Distribution</h2>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div class="chart-container" style="position: relative; height: 250px;">
+                <p style="text-align: center; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px;">Contract
+                    Status</p>
+                <canvas id="contractsChart"></canvas>
+            </div>
+            <div class="chart-container" style="position: relative; height: 250px;">
+                <p style="text-align: center; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px;">Job
+                    Priorities</p>
+                <canvas id="jobsChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="card" style="flex: 1;">
+        <h2 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1.5rem;">AI Insight</h2>
+        <div
+            style="background: #f0f7ff; border-radius: 8px; padding: 1.25rem; border-left: 4px solid var(--primary-color);">
+            <p style="font-size: 0.9rem; line-height: 1.6; color: var(--secondary-color);" id="ai-insight-text">
+                <i class="fas fa-magic" style="color: var(--primary-color); margin-right: 8px;"></i>
+                <strong>Cognitive Tip:</strong> Analyzing real-time data...
+            </p>
+        </div>
+        <div style="margin-top: 1.5rem;">
+            <h3 style="font-size: 0.9rem; font-weight: 600; margin-bottom: 1rem; color: var(--text-muted);">Recent
+                Activity</h3>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                {% for activity in recent_activity %}
+                <div style="display: flex; gap: 12px; font-size: 0.85rem;">
+                    <div
+                        style="width: 8px; height: 8px; border-radius: 50%; background: var(--primary-color); margin-top: 6px;">
+                    </div>
+                    <div>
+                        <strong>{{ activity.username }}</strong>: {{ activity.action }}
+                        <div style="color: var(--text-muted); font-size: 0.75rem;">{{ activity.timestamp }}</div>
+                        <div style="font-size: 0.8rem; margin-top: 2px;">{{ activity.details }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-row" style="margin-top: 2rem;">
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h2 style="font-size: 1.1rem; font-weight: 600;">Operational Efficiency</h2>
+            <select id="performanceRange" class="form-control"
+                style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                <option value="7">Last 7 Days</option>
+                <option value="30">Last 30 Days</option>
+            </select>
+        </div>
+        <div class="chart-container" style="position: relative; height: 300px;">
+            <canvas id="performanceChart"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (async () => {
+        // Fetch real stats data
+        const response = await fetch('/api/stats_data');
+        const statsData = await response.json();
+
+        // 1. Contracts Distribution (Pie Chart)
+        const contractCtx = document.getElementById('contractsChart').getContext('2d');
+        new Chart(contractCtx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(statsData.contracts),
+                datasets: [{
+                    data: Object.values(statsData.contracts),
+                    backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'],
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+        });
+
+        // 2. Jobs Priority (Bar Chart)
+        const jobsCtx = document.getElementById('jobsChart').getContext('2d');
+        new Chart(jobsCtx, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(statsData.jobs),
+                datasets: [{
+                    label: 'Count',
+                    data: Object.values(statsData.jobs),
+                    backgroundColor: '#10b981',
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+
+        // 3. Performance Chart (Original)
+        const performanceCtx = document.getElementById('performanceChart').getContext('2d');
+        const generateData = (days) => {
+            const labels = [];
+            const data = [];
+            for (let i = days - 1; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                labels.push(date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+                data.push(Math.floor(Math.random() * 40) + 60);
+            }
+            return { labels, data };
+        };
+
+        let performanceChart = new Chart(performanceCtx, {
+            type: 'line',
+            data: {
+                labels: generateData(7).labels,
+                datasets: [{
+                    label: 'Efficiency (%)',
+                    data: generateData(7).data,
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, max: 100 } }
+            }
+        });
+
+        const rangeSelect = document.getElementById('performanceRange');
+        if (rangeSelect) {
+            rangeSelect.addEventListener('change', (e) => {
+                const days = parseInt(e.target.value);
+                const newData = generateData(days);
+                performanceChart.data.labels = newData.labels;
+                performanceChart.data.datasets[0].data = newData.data;
+                performanceChart.update();
+            });
+        }
+
+        // AI Insight Dynamic Generation
+        const aiInsightText = document.getElementById('ai-insight-text');
+        if (aiInsightText) {
+            const totalContracts = Object.values(statsData.contracts).reduce((a, b) => a + b, 0);
+            if (totalContracts > 5) {
+                aiInsightText.innerHTML = '<i class="fas fa-magic" style="color: var(--primary-color); margin-right: 8px;"></i><strong>Cognitive Tip:</strong> High contract volume detected. Recommend streamlining the approval workflow to avoid bottlenecks.';
+            } else {
+                aiInsightText.innerHTML = '<i class="fas fa-magic" style="color: var(--primary-color); margin-right: 8px;"></i><strong>Cognitive Tip:</strong> Operational load is low. Excellent time to perform system maintenance or team training.';
+            }
+        }
+    })();
+</script>
+{% endblock %}

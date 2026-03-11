@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+
+{% block title %}Welcome - cognitive _management{% endblock %}
+
+{% block standalone_content %}
+<div class="landing-page">
+    <div class="landing-logo">
+        <i class="fas fa-brain"></i>
+    </div>
+    <h1 class="landing-title">Cognitive-Based Contract, Job and Work Order Management System</h1>
+    <p class="landing-tagline">Smart AI-Powered Contract & Work Management for Enterprise</p>
+    <a href="{{ url_for('login') }}" class="btn btn-primary" style="padding: 1rem 2.5rem; font-size: 1.1rem;">
+        Get Started <i class="fas fa-arrow-right"></i>
+    </a>
+</div>
+{% endblock %}

@@ -1,0 +1,429 @@
+{% extends "layout.html" %}
+
+{% block title %}Contracts - cognitive _management{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h1 style="font-size: 1.875rem; font-weight: 700;">Contracts Management</h1>
+        <p style="color: var(--text-muted);">View and manage organization contracts.</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <div class="dropdown">
+            <button class="btn btn-outline" id="exportDropdownBtn">
+                <i class="fas fa-download"></i> Export Reports <i class="fas fa-chevron-down"
+                    style="font-size: 0.7rem;"></i>
+            </button>
+            <div class="dropdown-content" id="exportDropdown">
+                <a href="javascript:void(0)" onclick="exportPDF()"><i class="far fa-file-pdf"></i> PDF Document</a>
+                <a href="javascript:void(0)" onclick="exportExcel()"><i class="far fa-file-excel"></i> Excel Sheet</a>
+            </div>
+        </div>
+        <button class="btn btn-primary" id="openModal">
+            <i class="fas fa-plus"></i> Add New Contract
+        </button>
+    </div>
+</div>
+
+<style>
+    .dropdown {
+        position: relative;
+        display: inline-block;
+    }
+
+    .dropdown-content {
+        display: none;
+        position: absolute;
+        right: 0;
+        background-color: white;
+        min-width: 160px;
+        box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.1);
+        z-index: 100;
+        border-radius: 8px;
+        margin-top: 5px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .dropdown-content a {
+        color: #1e293b;
+        padding: 12px 16px;
+        text-decoration: none;
+        display: block;
+        font-size: 0.9rem;
+    }
+
+    .dropdown-content a:hover {
+        background-color: #f8fafc;
+        border-radius: 8px;
+    }
+
+    .dropdown:hover .dropdown-content,
+    .dropdown-content.active {
+        display: block;
+    }
+</style>
+
+<div class="card">
+    <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+        <div style="flex: 1; position: relative;">
+            <i class="fas fa-search"
+                style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+            <input type="text" class="form-control" placeholder="Search contracts..." style="padding-left: 35px;">
+        </div>
+        <select class="form-control" style="width: auto;">
+            <option>All Statuses</option>
+            <option>Active</option>
+            <option>Pending</option>
+            <option>Expired</option>
+        </select>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Contract Title</th>
+                    <th>Client</th>
+                    <th>Date Created</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td style="font-weight: 500;">
+                        <a href="javascript:void(0)" class="clickable-title" onclick="viewContract('{{ item.id }}')">
+                            {{ item.title }}
+                        </a>
+                    </td>
+                    <td>{{ item.client }}</td>
+                    <td style="color: var(--text-muted);">{{ item.date_created }}</td>
+                    <td>
+                        <span class="status-badge status-{{ item.status.lower() }}">
+                            {{ item.status }}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="icon-btn" title="View" onclick="viewContract('{{ item.id }}')"><i
+                                class="fas fa-eye"></i></button>
+                        <button class="icon-btn" title="Edit" style="margin-left: 8px;"
+                            onclick="editContract('{{ item.id }}')"><i class="fas fa-edit"></i></button>
+                        <button class="icon-btn" title="AI Analyze"
+                            style="margin-left: 8px; color: var(--primary-color);"
+                            onclick="analyzeContract('{{ item.id }}', this)">
+                            <i class="fas fa-magic"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .clickable-title {
+        color: var(--primary-color);
+        text-decoration: none;
+        font-weight: 600;
+        transition: color 0.2s ease;
+    }
+
+    .clickable-title:hover {
+        color: var(--secondary-color);
+        text-decoration: underline;
+    }
+</style>
+
+<!-- Add Contract Modal -->
+<div id="addContractModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>New Contract</h2>
+            <span class="close-modal" id="closeAddModal">&times;</span>
+        </div>
+        <form action="{{ url_for('add_contract') }}" method="POST">
+            <div class="form-group">
+                <label for="title">Contract Title</label>
+                <input type="text" id="title" name="title" class="form-control" placeholder="e.g. Project Zeta"
+                    required>
+            </div>
+            <div class="form-group">
+                <label for="client">Client Name</label>
+                <input type="text" id="client" name="client" class="form-control" placeholder="e.g. Acme Corp" required>
+            </div>
+            <div class="form-group">
+                <label for="status">Status</label>
+                <select id="status" name="status" class="form-control">
+                    <option value="Active">Active</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Draft">Draft</option>
+                    <option value="Expired">Expired</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="cancelAddBtn">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Contract</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Contract Modal -->
+<div id="editContractModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Edit Contract</h2>
+            <span class="close-modal" id="closeEditModal">&times;</span>
+        </div>
+        <form id="editContractForm" method="POST">
+            <div class="form-group">
+                <label for="edit_title">Contract Title</label>
+                <input type="text" id="edit_title" name="title" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_client">Client Name</label>
+                <input type="text" id="edit_client" name="client" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_status">Status</label>
+                <select id="edit_status" name="status" class="form-control">
+                    <option value="Active">Active</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Draft">Draft</option>
+                    <option value="Expired">Expired</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="cancelEditBtn">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- View Contract Modal -->
+<div id="viewContractModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Contract Details</h2>
+            <span class="close-modal" id="closeViewModal">&times;</span>
+        </div>
+        <div style="display: grid; gap: 1.5rem;">
+            <div>
+                <label style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Title</label>
+                <p id="view_title" style="font-size: 1.1rem; font-weight: 600;"></p>
+            </div>
+            <div>
+                <label style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Client</label>
+                <p id="view_client"></p>
+            </div>
+            <div>
+                <label style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Status</label>
+                <div><span id="view_status" class="status-badge"></span></div>
+            </div>
+        </div>
+        <!-- AI Analysis Modal -->
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" id="closeViewBtn">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- AI Analysis Modal -->
+<div id="aiAnalysisModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-magic"></i> AI Cognitive Analysis</h2>
+            <span class="close-modal" id="closeAiModal">&times;</span>
+        </div>
+        <div id="ai_analysis_result" style="padding: 1rem; line-height: 1.6; font-size: 0.95rem;">
+            <div class="skeleton" style="height: 20px; width: 100%; margin-bottom: 10px;"></div>
+            <div class="skeleton" style="height: 20px; width: 80%; margin-bottom: 10px;"></div>
+            <div class="skeleton" style="height: 20px; width: 60%;"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" id="closeAiBtn">Got it</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .skeleton {
+        background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+        background-size: 200% 100%;
+        animation: skeleton-loading 1.5s infinite;
+        border-radius: 4px;
+    }
+
+    @keyframes skeleton-loading {
+        0% {
+            background-position: 200% 0;
+        }
+
+        100% {
+            background-position: -200% 0;
+        }
+    }
+</style>
+
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (() => {
+        const addModal = document.getElementById('addContractModal');
+        const editModal = document.getElementById('editContractModal');
+        const viewModal = document.getElementById('viewContractModal');
+        const aiModal = document.getElementById('aiAnalysisModal');
+
+        const openAddBtn = document.getElementById('openModal');
+        const closeAddBtn = document.getElementById('closeAddModal');
+        const cancelAddBtn = document.getElementById('cancelAddBtn');
+
+        const closeEditBtn = document.getElementById('closeEditModal');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+        const closeViewBtn = document.getElementById('closeViewBtn');
+        const closeViewX = document.getElementById('closeViewModal');
+
+        const closeAiBtn = document.getElementById('closeAiBtn');
+        const closeAiX = document.getElementById('closeAiModal');
+
+        // Helpers
+        const openM = (m) => m ? m.classList.add('active') : null;
+        const closeM = (m) => m ? m.classList.remove('active') : null;
+
+        // Add
+        if (openAddBtn) openAddBtn.addEventListener('click', () => openM(addModal));
+        if (closeAddBtn) closeAddBtn.onclick = () => closeM(addModal);
+        if (cancelAddBtn) cancelAddBtn.onclick = () => closeM(addModal);
+
+        // Edit
+        if (closeEditBtn) closeEditBtn.onclick = () => closeM(editModal);
+        if (cancelEditBtn) cancelEditBtn.onclick = () => closeM(editModal);
+
+        // View
+        if (closeViewBtn) closeViewBtn.onclick = () => closeM(viewModal);
+        if (closeViewX) closeViewX.onclick = () => closeM(viewModal);
+
+        // AI
+        if (closeAiBtn) closeAiBtn.onclick = () => closeM(aiModal);
+        if (closeAiX) closeAiX.onclick = () => closeM(aiModal);
+
+        // Outside click
+        window.addEventListener('click', (e) => {
+            if (e.target === addModal) closeM(addModal);
+            if (e.target === editModal) closeM(editModal);
+            if (e.target === viewModal) closeM(viewModal);
+            if (e.target === aiModal) closeM(aiModal);
+        });
+
+        window.viewContract = (id) => {
+            fetch(`/api/contracts/${id}`)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('view_title').textContent = data.title;
+                    document.getElementById('view_client').textContent = data.client;
+                    const statusEl = document.getElementById('view_status');
+                    statusEl.textContent = data.status;
+                    statusEl.className = `status-badge status-${data.status.toLowerCase()}`;
+                    openM(viewModal);
+                });
+        };
+
+        window.editContract = (id) => {
+            fetch(`/api/contracts/${id}`)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('edit_title').value = data.title;
+                    document.getElementById('edit_client').value = data.client;
+                    document.getElementById('edit_status').value = data.status;
+                    document.getElementById('editContractForm').action = `/api/contracts/${id}`;
+                    openM(editModal);
+                });
+        };
+
+        window.analyzeContract = async (id, btn) => {
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            btn.disabled = true;
+            try {
+                const response = await fetch(`/api/contracts/analyze/${id}`);
+                const data = await response.json();
+                document.getElementById('ai_analysis_result').innerHTML = data.analysis.replace(/\n/g, '<br>');
+                openM(aiModal);
+            } catch (err) {
+                console.error(err);
+                if (window.showToast) showToast("Error running AI analysis", "error");
+            } finally {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            }
+        };
+
+        // Export Logic
+        const dropBtn = document.getElementById('exportDropdownBtn');
+        const dropContent = document.getElementById('exportDropdown');
+
+        if (dropBtn) {
+            dropBtn.onclick = (e) => {
+                e.stopPropagation();
+                dropContent.classList.toggle('active');
+            };
+        }
+
+        window.addEventListener('click', () => {
+            if (dropContent) dropContent.classList.remove('active');
+        });
+
+        window.exportPDF = () => {
+            const { jsPDF } = window.jspdf || {};
+            if (!jsPDF) {
+                console.error("jsPDF not loaded");
+                if (window.showToast) showToast("Export library missing", "error");
+                return;
+            }
+            const doc = new jsPDF();
+            doc.setFontSize(18);
+            doc.text("Contracts Report", 20, 20);
+            doc.setFontSize(12);
+
+            let y = 40;
+            const rows = document.querySelectorAll('table tbody tr');
+            rows.forEach(row => {
+                if (row.cells.length >= 4) {
+                    const title = row.cells[0].innerText.trim();
+                    const client = row.cells[1].innerText.trim();
+                    const status = row.cells[3].innerText.trim();
+                    doc.text(`${title} | ${client} | Status: ${status}`, 20, y);
+                    y += 10;
+                }
+            });
+            doc.save("contracts_report.pdf");
+            if (window.showToast) showToast("PDF Report Downloaded", "success");
+        };
+
+        window.exportExcel = () => {
+            const table = document.querySelector("table");
+            if (table && window.XLSX) {
+                const wb = XLSX.utils.table_to_book(table);
+                XLSX.writeFile(wb, "contracts_export.xlsx");
+                if (window.showToast) showToast("Excel Export Downloaded", "success");
+            } else {
+                console.error("Table or XLSX not found");
+            }
+        };
+
+        // Check for deep-link
+        const urlParams = new URLSearchParams(window.location.search);
+        const viewId = urlParams.get('view');
+        if (viewId) {
+            window.viewContract(viewId);
+        }
+    })();
+</script>
+{% endblock %}

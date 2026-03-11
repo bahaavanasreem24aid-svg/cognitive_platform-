@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+
+{% block title %}Error - cognitive _management{% endblock %}
+
+{% block content %}
+<div style="text-align:center; padding: 5rem;">
+    <h1 style="font-size: 5rem; color: var(--primary-color);">{{ code }}</h1>
+    <p style="font-size: 1.2rem; color: var(--text-muted); margin-bottom: 2rem;">{{ message }}</p>
+    <a href="/" class="btn btn-primary" style="display: inline-block;">
+        <i class="fas fa-home"></i> Return to Operational Dashboard
+    </a>
+</div>
+{% endblock %}

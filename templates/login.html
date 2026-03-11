@@ -1,0 +1,64 @@
+{% extends "layout.html" %}
+
+{% block title %}Login - cognitive _management{% endblock %}
+
+{% block standalone_content %}
+<div class="login-page">
+    <div class="card login-card">
+        <div class="login-header">
+            <div class="sidebar-logo" style="justify-content: center; margin-bottom: 0.5rem;">
+                <i class="fas fa-brain"></i>
+                <span>cognitive _management</span>
+            </div>
+            <p style="color: var(--text-muted);">Enter your credentials to access the system</p>
+        </div>
+
+        <form action="{{ url_for('login') }}" method="POST">
+            <div class="form-group">
+                <label for="username">Username / Email</label>
+                <input type="text" id="username" name="username" class="form-control" placeholder="e.g. admin" required>
+            </div>
+            <div class="form-group">
+                <label for="role">User Role</label>
+                <select id="role" name="role" class="form-control"
+                    style="background: var(--input-bg); color: var(--text-color); border: 1px solid var(--border-color); width: 100%; border-radius: 6px; padding: 0.8rem;"
+                    required>
+                    <option value="Admin">Admin</option>
+                    <option value="Manager">Manager</option>
+                    <option value="Employee">Employee</option>
+                    <option value="Contractor">Contractor</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="••••••••"
+                    required>
+            </div>
+
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; font-size: 0.85rem;">
+                <label style="display: flex; align-items: center; gap: 8px; color: var(--text-muted); cursor: pointer;">
+                    <input type="checkbox"> Remember me
+                </label>
+                <a href="#" style="color: var(--primary-color); text-decoration: none; font-weight: 500;">Forgot
+                    Password?</a>
+            </div>
+
+            <button type="submit" class="btn btn-primary"
+                style="width: 100%; justify-content: center; padding: 0.8rem;">
+                Login to System
+            </button>
+
+            {% if error %}
+            <div style="color: var(--danger); font-size: 0.85rem; margin-top: 1rem; text-align: center;">
+                {{ error }}
+            </div>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="footer-text">
+        &copy; 2026 cognitive _management. All rights reserved.
+    </div>
+</div>
+{% endblock %}

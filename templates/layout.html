@@ -1,0 +1,473 @@
+{# Define blocks once #}
+{% block title %}{% if not request.headers.get('HX-Request') %}cognitive _management{% endif %}{% endblock %}
+{% block content %}{% endblock %}
+{% block scripts %}{% endblock %}
+
+{% if request.headers.get('HX-Request') %}
+{# HTMX Partial Response #}
+<title>{{ self.title() }}</title>
+{{ self.content() }}
+{{ self.scripts() }}
+{% else %}
+{# Full Page Load #}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ self.title() }}</title>
+    <!-- Fonts -->
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='1.3') }}">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <!-- Export Libraries -->
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+
+<body>
+    <!-- Global Loading Bar -->
+    <div class="loading-bar"></div>
+    {% if request.endpoint not in ['welcome', 'login'] %}
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fas fa-brain"></i>
+                <span>cognitive _management</span>
+            </div>
+            <ul class="nav-links">
+                <li class="nav-item">
+                    <a href="{{ url_for('dashboard') }}"
+                        class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"
+                        hx-get="{{ url_for('dashboard') }}" hx-target="#main-content-area" hx-push-url="true">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('contracts') }}"
+                        class="nav-link {% if request.endpoint == 'contracts' %}active{% endif %}"
+                        hx-get="{{ url_for('contracts') }}" hx-target="#main-content-area" hx-push-url="true">
+                        <i class="fas fa-file-contract"></i>
+                        <span>Contracts</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('contractors') }}"
+                        class="nav-link {% if request.endpoint == 'contractors' %}active{% endif %}"
+                        hx-get="{{ url_for('contractors') }}" hx-target="#main-content-area" hx-push-url="true">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Contractors</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('jobs') }}"
+                        class="nav-link {% if request.endpoint == 'jobs' %}active{% endif %}"
+                        hx-get="{{ url_for('jobs') }}" hx-target="#main-content-area" hx-push-url="true">
+                        <i class="fas fa-briefcase"></i>
+                        <span>Jobs</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('work_orders') }}"
+                        class="nav-link {% if request.endpoint == 'work_orders' %}active{% endif %}"
+                        hx-get="{{ url_for('work_orders') }}" hx-target="#main-content-area" hx-push-url="true">
+                        <i class="fas fa-tasks"></i>
+                        <span>Work Orders</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('ai_assistant') }}"
+                        class="nav-link {% if request.endpoint == 'ai_assistant' %}active{% endif %}"
+                        hx-get="{{ url_for('ai_assistant') }}" hx-target="#main-content-area" hx-push-url="true">
+                        <i class="fas fa-robot"></i>
+                        <span>AI Assistant</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('scheduler') }}"
+                        class="nav-link {% if request.endpoint == 'scheduler' %}active{% endif %}"
+                        hx-get="{{ url_for('scheduler') }}" hx-target="#main-content-area" hx-push-url="true">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Smart Scheduler</span>
+                    </a>
+                </li>
+            </ul>
+            <ul class="nav-links" style="margin-top: auto;">
+                <li class="nav-item">
+                    <a href="{{ url_for('settings') }}"
+                        class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}"
+                        hx-get="{{ url_for('settings') }}" hx-target="#main-content-area" hx-push-url="true">
+                        <i class="fas fa-cog"></i>
+                        <span>Settings</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('logout') }}" class="nav-link">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Logout</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-nav">
+                <div style="flex: 1; max-width: 400px; position: relative; margin-right: 2rem;">
+                    <i class="fas fa-search"
+                        style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.9rem;"></i>
+                    <input type="text" id="globalSearch" class="form-control" placeholder="Search system records..."
+                        style="padding-left: 36px; height: 40px; font-size: 0.9rem; background: var(--input-bg);">
+                    <div id="searchResults" class="search-dropdown"></div>
+                </div>
+                <div class="top-nav-icons">
+                    <div class="icon-btn" id="helpBtn" title="Help">
+                        <i class="far fa-question-circle"></i>
+                    </div>
+                    <div class="icon-btn" id="themeToggle" title="Toggle Dark/Light Mode">
+                        <i class="fas fa-moon"></i>
+                    </div>
+                    <div class="icon-btn notification-wrapper" id="notificationBtn" title="Notifications">
+                        <i class="far fa-bell"></i>
+                        <span class="badge" id="notificationBadge">3</span>
+                        <div class="notification-dropdown" id="notificationDropdown">
+                            <div class="notification-header">
+                                <h3>Notifications</h3>
+                                <button id="markAllRead" class="btn-text">Mark all read</button>
+                            </div>
+                            <div class="notification-list" id="notificationList">
+                                <!-- Notifications will be injected by JS -->
+                            </div>
+                            <div class="notification-footer">
+                                <a href="#">View all alerts</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="user-profile">
+                        <div class="profile-info">
+                            <div style="font-weight: 600; font-size: 0.9rem; color: var(--text-main);">{{
+                                session.get('username', 'User') }}</div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500;">{{
+                                session.get('role', 'Member') }}</div>
+                        </div>
+                        <img src="https://i.pravatar.cc/150?u={{ session.get('username', 'user') }}" alt="Profile">
+
+                        <!-- Profile Dropdown -->
+                        <div class="dropdown-menu">
+                            <a href="{{ url_for('settings') }}" class="dropdown-item">
+                                <i class="fas fa-user-circle"></i> My Profile
+                            </a>
+                            <a href="{{ url_for('settings') }}" class="dropdown-item">
+                                <i class="fas fa-cog"></i> Account Settings
+                            </a>
+                            <div style="height: 1px; background: var(--border-color); margin: 0.5rem 0;"></div>
+                            <a href="{{ url_for('logout') }}" class="dropdown-item" style="color: var(--danger);">
+                                <i class="fas fa-sign-out-alt" style="color: var(--danger);"></i> Sign Out
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="fade-in" id="main-content-area">
+                {{ self.content() }}
+            </div>
+
+            <!-- Help Modal -->
+            <div id="helpModal" class="modal">
+                <div class="modal-content" style="max-width: 600px;">
+                    <div class="modal-header">
+                        <h2>Help & Support</h2>
+                        <span class="close-modal" id="closeHelp">&times;</span>
+                    </div>
+                    <div class="modal-body">
+                        <div class="help-section">
+                            <h3 style="margin-bottom: 1rem;"><i class="fas fa-book" style="margin-right: 10px;"></i>
+                                Quick Start Guide</h3>
+                            <p style="margin-bottom: 1rem; line-height: 1.6;">Welcome to <strong>cognitive
+                                    _management</strong>. This platform helps you manage contracts, jobs, and work
+                                orders with AI-driven insights.</p>
+                            <ul style="list-style: none; padding: 0;">
+                                <li style="margin-bottom: 0.8rem; display: flex; align-items: flex-start; gap: 10px;">
+                                    <i class="fas fa-check-circle"
+                                        style="color: var(--primary-color); margin-top: 4px;"></i>
+                                    <span><strong>Dashboard:</strong> View your operational performance and recent
+                                        activities.</span>
+                                </li>
+                                <li style="margin-bottom: 0.8rem; display: flex; align-items: flex-start; gap: 10px;">
+                                    <i class="fas fa-check-circle"
+                                        style="color: var(--primary-color); margin-top: 4px;"></i>
+                                    <span><strong>AI Assistant:</strong> Chat with our AI to get deep insights into your
+                                        system records.</span>
+                                </li>
+                                <li style="margin-bottom: 0.8rem; display: flex; align-items: flex-start; gap: 10px;">
+                                    <i class="fas fa-check-circle"
+                                        style="color: var(--primary-color); margin-top: 4px;"></i>
+                                    <span><strong>Global Search:</strong> Use the top search bar to find anything
+                                        instantly.</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div style="margin: 2rem 0; height: 1px; background: var(--border-color);"></div>
+                        <div class="help-section">
+                            <h3 style="margin-bottom: 1rem;"><i class="fas fa-headset" style="margin-right: 10px;"></i>
+                                Support Resources</h3>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                                <a href="#" class="btn" id="supportHubBtn"
+                                    style="border: 1px solid var(--border-color); text-align: center; padding: 0.8rem; transition: all 0.3s ease;">
+                                    <i class="fas fa-life-ring"></i> Support Hub
+                                </a>
+                                <a href="mailto:support@cognitiveforge.ai" class="btn" id="emailUsBtn"
+                                    style="border: 1px solid var(--border-color); text-align: center; padding: 0.8rem; transition: all 0.3s ease;">
+                                    <i class="fas fa-envelope"></i> Email Us
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    {% else %}
+    {% block standalone_content %}{% endblock %}
+    {% endif %}
+
+    <!-- Command Palette Overlay -->
+    <div id="commandPalette" class="cp-overlay">
+        <div class="cp-content">
+            <div class="cp-search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="cpInput" placeholder="Search... (Apps: 'jobs', 'contracts', 'settings')"
+                    autocomplete="off">
+                <kbd>ESC</kbd>
+            </div>
+            <div id="cpResults" class="cp-results">
+                <!-- Results will appear here -->
+            </div>
+            <div class="cp-footer">
+                <span><kbd>↑↓</kbd> to navigate</span>
+                <span><kbd>↵</kbd> to select</span>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .cp-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: none;
+            justify-content: center;
+            padding-top: 15vh;
+            z-index: 9999;
+        }
+
+        .cp-overlay.active {
+            display: flex;
+        }
+
+        .cp-content {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cp-search-box {
+            padding: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .cp-search-box i {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        .cp-search-box input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 1.1rem;
+            color: #1e293b;
+        }
+
+        .cp-search-box kbd {
+            font-family: inherit;
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            color: #64748b;
+        }
+
+        .cp-results {
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .cp-item {
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+
+        .cp-item:hover,
+        .cp-item.selected {
+            background: #f8fafc;
+        }
+
+        .cp-item .icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e0f2fe;
+            color: #0ea5e9;
+        }
+
+        .cp-item .text {
+            flex: 1;
+        }
+
+        .cp-item .title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #1e293b;
+        }
+
+        .cp-item .type {
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+
+        .cp-footer {
+            padding: 10px 1.25rem;
+            background: #f8fafc;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            gap: 15px;
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+    </style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.0/umd/lucide.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const cp = document.getElementById('commandPalette');
+            const cpInput = document.getElementById('cpInput');
+            const cpResults = document.getElementById('cpResults');
+
+            // Toggle
+            window.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 'k') {
+                    e.preventDefault();
+                    cp.classList.add('active');
+                    cpInput.focus();
+                }
+                if (e.key === 'Escape') {
+                    cp.classList.remove('active');
+                    cpInput.value = '';
+                }
+            });
+
+            cp.onclick = (e) => { if (e.target === cp) cp.classList.remove('active'); };
+
+            const staticItems = [
+                { title: 'Dashboard', type: 'App', url: '/dashboard', icon: 'layout-dashboard' },
+                { title: 'Contracts', type: 'App', url: '/contracts', icon: 'file-text' },
+                { title: 'Jobs', type: 'App', url: '/jobs', icon: 'briefcase' },
+                { title: 'Contractors', type: 'App', url: '/contractors', icon: 'users' },
+                { title: 'Work Orders', type: 'App', url: '/work_orders', icon: 'clipboard-list' },
+                { title: 'AI Assistant', type: 'App', url: '/ai_assistant', icon: 'sparkles' },
+                { title: 'Settings', type: 'App', url: '/settings', icon: 'settings' }
+            ];
+
+            const renderResults = (results) => {
+                cpResults.innerHTML = results.map((item, idx) => `
+                    <div class="cp-item ${idx === 0 ? 'selected' : ''}" onclick="window.selectCPItem('${item.url}')">
+                        <div class="icon"><i class="fas fa-${item.icon || 'circle'}"></i></div>
+                        <div class="text">
+                            <div class="title">${item.title}</div>
+                            <div class="type">${item.type}</div>
+                        </div>
+                    </div>
+                `).join('');
+            };
+
+            renderResults(staticItems);
+
+            cpInput.addEventListener('input', async (e) => {
+                const query = e.target.value.toLowerCase().trim();
+                if (!query) {
+                    renderResults(staticItems);
+                    return;
+                }
+
+                const filteredStatic = staticItems.filter(i => i.title.toLowerCase().includes(query));
+
+                try {
+                    const response = await fetch(`/api/search?q=${query}`);
+                    const apiData = await response.json();
+
+                    const mappedApi = apiData.map(i => ({
+                        title: i.text,
+                        type: i.type,
+                        url: `/${i.type.toLowerCase()}s?view=${i.id}`,
+                        icon: i.type === 'Contract' ? 'file-text' : (i.type === 'Job' ? 'briefcase' : 'user')
+                    }));
+
+                    renderResults([...filteredStatic, ...mappedApi]);
+                } catch (err) {
+                    renderResults(filteredStatic);
+                }
+            });
+
+            // Global selection handler for HTMX
+            window.selectCPItem = (url) => {
+                if (window.htmx) {
+                    htmx.ajax('GET', url, { target: '#main-content-area', pushUrl: true });
+                    cp.classList.remove('active');
+                } else {
+                    window.location.href = url;
+                }
+            };
+        });
+    </script>
+
+    <div id="toastContainer" class="toast-container"></div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {{ self.scripts() }}
+</body>
+
+</html>
+{% endif %}
